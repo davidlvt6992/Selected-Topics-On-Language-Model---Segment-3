@@ -234,7 +234,7 @@ def completion_logprob(
         -> log p(c | a, b) + log p(d | a, b, c).
         a sequence whose labels are all IGNORE_INDEX -> 0.
     """
-    logits =model(input_ids).logits
+    logits = model(input_ids).logits
     train_logits = logits[:, 0:-1, :] # B, [0:T-1], V
     train_labels = labels[:, 1:] # B, [1:T]
 
@@ -284,6 +284,7 @@ def dpo_logit(
     advantage = model_pref - ref_pref
     return beta * advantage
 
+
 def dpo_loss(dpo_logits: torch.Tensor) -> torch.Tensor:
     """Compute the DPO loss of a batch.
 
@@ -326,31 +327,35 @@ def dpo_train_step(
     """
     model.train()
     optimizer.zero_grad()
+    batch["chosen_input_ids"] = batch["chosen_input_ids"].to(device=config.device)
+    batch["chosen_labels"] = batch["chosen_labels"].to(device=config.device)
+    batch["rejected_input_ids"] = batch["rejected_input_ids"].to(device=config.device)
+    batch["rejected_labels"] = batch["rejected_labels"].to(device=config.device)
 
     model_chosen_logps = completion_logprob(
         model,
         batch["chosen_input_ids"],
         batch["chosen_labels"]
-    ).to(device=config.device)
+    )
 
     model_rejected_logps = completion_logprob(
         model,
         batch["rejected_input_ids"],
         batch["rejected_labels"]
-    ).to(device=config.device)
+    )
 
     with torch.no_grad():
         ref_chosen_logps = completion_logprob(
             reference,
             batch["chosen_input_ids"],
             batch["chosen_labels"]
-        ).to(device=config.device)
+        )
 
         ref_rejected_logps = completion_logprob(
             reference,
             batch["rejected_input_ids"],
             batch["rejected_labels"]
-        ).to(device=config.device)
+        )
 
     dpo_logits = dpo_logit(
         model_chosen_logps,
@@ -369,6 +374,7 @@ def dpo_train_step(
         "loss": loss.detach(),
         "dpo_logits": dpo_logits.detach()
     }
+
 
 def score_pair(
     model: nn.Module,
@@ -398,8 +404,40 @@ def score_pair(
         with the TinyLM and PAIR of test_3_2.py, score_pair(TinyLM(49152, 1),
         TinyLM(49152, 2), PAIR, tokenizer, config) -> (0.0154..., 0.4961...)
     """
-    # TODO COMPLETE (8)
-    raise NotImplementedError("TODO 8")
+    tokenized = tokenize_dpo_example(tokenizer, pair, config)
+    moved = {key: value.unsqueeze(0).to(config.device) for key, value in tokenized.items()}
+
+    with torch.no_grad():
+        model_chosen_logps = completion_logprob(
+            model,
+            moved["chosen_input_ids"],
+            moved["chosen_labels"])
+        
+        model_rejected_logps = completion_logprob(
+            model,
+            moved["rejected_input_ids"],
+            moved["rejected_labels"])
+    
+        ref_chosen_logps = completion_logprob(
+            reference,
+            moved["chosen_input_ids"],
+            moved["chosen_labels"]
+            )
+        ref_rejected_logps = completion_logprob(
+            reference,
+            moved["rejected_input_ids"],
+            moved["rejected_labels"])
+
+    dpo_logits = dpo_logit(
+        model_chosen_logps,
+        model_rejected_logps,
+        ref_chosen_logps,
+        ref_rejected_logps,
+        beta=config.beta)
+    
+    weight = torch.sigmoid(-dpo_logits)
+
+    return dpo_logits.item(), weight.item()
 
 
 @torch.no_grad()
