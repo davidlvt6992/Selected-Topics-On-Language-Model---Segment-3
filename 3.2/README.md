@@ -190,15 +190,15 @@ The dpo loss should go down during training, and $z$ of the diagnostic pairs sho
 
 **Question:** Compare the stage 1 results with the stage 0 results. Which effect did DPO have on the pairwise metrics and on the sentiment of the generated reviews?
 
-**Answer:**
+**Answer:** Accuracy barely moved (0.505 → 0.547), a few held-out pairs flipped from wrong to right. On the other hand, mean margin tripled (0.84 → 2.46), so we conclude that the change is mostly in how strongly it ranks pairs, not in how many it ranks correctly. The aggregates alone can't tell whether that comes from a few large margins or a broad shift. Generated sentiment on the other hand moved significantly (mean_positive_probability  0.61 → 0.94, positive_rate  0.61 → 0.94), showing that DPO really aligns the model to reviews  that are closer to what the classifier labels as 'positive'.
 
 **Question:** At the end, stage 1 prints completions of the SFT model and of the DPO model for a few unseen review prefixes. Are the DPO completions still good reviews (fluent, coherent, on topic)? What changed compared to the SFT completions?
 
-**Answer:**
+**Answer:** We don't see a significant change in fluency or coherence between SFT and DPO (they both aren't great, probably because of what you said in class, that the SFT wasn't very good so the model was off to a bad starting point). Having said that, we definitely see more positive sounding words being used (e.g "peace", "beautiful", "strong" , "loyal"). The topics of the sentences diverge as well, talking about different things.
 
 **Question:** The same sentiment classifier created the preference labels (it decided which completion in each pair is chosen) and also evaluates the model after DPO. Does a higher sentiment score after DPO provide evidence that the model became more positive? Why / Why not?
 
-**Answer:**
+**Answer:** Not necessarily. The classifier labeled the training pairs, so DPO is optimized toward its judgments, and is relient on how good the classifier is. If it holds any spurious correlations, DPO would be optimized for them as well.
 
 ## Lab debrief
 **Question:** We're interested in any thoughts you have about this lab so that we can improve this lab for later years, and to inform later labs for this year. Please list any issues that arose or comments you have to improve the lab. Useful things to comment on include the following, but you're not restricted to these:
