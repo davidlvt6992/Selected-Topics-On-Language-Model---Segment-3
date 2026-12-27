@@ -188,8 +188,9 @@ def train_step(
     """
     model.train()
     optimizer.zero_grad()
-    logits = model(batch["input_ids"]).logits.to(device=device)
+    input_ids = batch["input_ids"].to(device=device)
     labels = batch["labels"].to(device=device)
+    logits = model(input_ids).logits
     loss = sft_loss(logits=logits, labels=labels)
     loss.backward()
     optimizer.step()
