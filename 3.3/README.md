@@ -154,6 +154,12 @@ While you wait for the training to finish (which can take some time), think abou
 
 **Answer:**
 
+baseline: accuracy=41.0%; parse=82.4%
+
+After GRPO: 49.6%; parse rate: 91.4%
+
+Improvement of about 8.6% in accuracy and 9% in parse rate.
+
 ### TODO 8: Questions on GRPO
 
 **Question:** Compare the GRPO you implemented to the original GRPO objective in the DeepSeekMath paper (equation 3). What are *all* the difference between the two setups? When could the parts from the original loss be helpful (beyond what was discussed above)?
